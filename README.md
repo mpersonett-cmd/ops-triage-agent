@@ -76,7 +76,7 @@ flowchart LR
 ```bash
 git clone https://github.com/mpersonett-cmd/ops-triage-agent.git
 cd ops-triage-agent
-python -m venv .venv && source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
 triage kb search "terraform state lock"
