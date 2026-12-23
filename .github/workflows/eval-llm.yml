@@ -1,0 +1,70 @@
+name: LLM eval (manual)
+
+# Runs the Claude-backed triager over the eval set. This costs API credits,
+# so it only runs when someone starts it from the Actions tab.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Claude model ID
+        default: claude-opus-5-5
+        required: true
+      effort:
+        description: Effort level
+        type: choice
+        options: [low, medium, high]
+        default: low
+      judge:
+        description: Also score drafts with the LLM judge (more API calls)
+        type: boolean
+        default: false
+      limit:
+        description: Only the first N examples (blank = all)
+        required: false
+      fail_under:
+        description: Fail if label accuracy is below this fraction (blank = no gate)
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  eval-llm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      TRIAGE_MODEL: ${{ inputs.model }}
+      TRIAGE_EFFORT: ${{ inputs.effort }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -e ".[llm]"
+      - name: Check the secret is configured
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Add an ANTHROPIC_API_KEY repository secret first."
+            exit 1
+          fi
+      - name: Run LLM eval
+        env:
+          JUDGE: ${{ inputs.judge }}
+          LIMIT: ${{ inputs.limit }}
+          FAIL_UNDER: ${{ inputs.fail_under }}
+        run: |
+          args=(--triager llm --dataset data/eval.jsonl --out out/)
+          [ "$JUDGE" = "true" ] && args+=(--judge)
+          [ -n "$LIMIT" ] && args+=(--limit "$LIMIT")
+          [ -n "$FAIL_UNDER" ] && args+=(--fail-under "$FAIL_UNDER")
+          triage eval "${args[@]}" > /dev/null
+      - name: Publish scorecard to the job summary
+        if: always()
+        run: cat out/llm.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scorecard-llm-${{ inputs.model }}
+          path: out/

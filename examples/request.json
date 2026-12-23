@@ -1,0 +1,5 @@
+{
+  "title": "Terraform plan wants to destroy our cache cluster",
+  "body": "I renamed module \"cache\" to module \"redis_cache\" to match our naming, and now terraform plan wants to destroy and recreate the whole cache cluster. I have not applied anything yet. What is the safe way to rename it?",
+  "links": ["https://git.acme.example/team-search/infra/pull/412"]
+}

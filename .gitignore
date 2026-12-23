@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environments and secrets
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Eval output: only the committed baseline example is tracked
+reports/*
+!reports/baseline.md
+!reports/baseline.json
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
